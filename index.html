@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Minecraft WebApp RPG Engine</title>
+    <!-- Telegram WebApp SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Pixel Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --mc-bg: #11111d;
+            --mc-panel: #c6c6c6;
+            --mc-border-dark: #373737;
+            --mc-border-light: #ffffff;
+            --mc-green: #55ff55;
+            --mc-red: #ff5555;
+            --mc-yellow: #ffff55;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Press Start 2P', cursive;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.8)), 
+                        url('https://textures.minecraft.net/texture/c1c27df7a329c293bb8d2d64f89d504543d577e1db3e8787f73967923fa1a') repeat;
+            background-size: 128px;
+            color: #fff;
+            text-align: center;
+            margin: 0;
+            padding: 8px;
+            overflow-x: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER STATS */
+        .header-bar {
+            background: var(--mc-panel);
+            border: 4px solid var(--mc-border-dark);
+            border-top-color: var(--mc-border-light);
+            border-left-color: var(--mc-border-light);
+            padding: 8px;
+            color: #000;
+            box-shadow: 0 6px 0 #000;
+            margin-bottom: 8px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            font-size: 8px;
+        }
+
+        .stat-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            background: #8b8b8b;
+            padding: 4px;
+            border: 2px solid var(--mc-border-dark);
+        }
+
+        .icon-sm {
+            width: 16px;
+            height: 16px;
+            image-rendering: pixelated;
+        }
+
+        /* NAVIGATION TABS */
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 3px;
+            margin-bottom: 8px;
+        }
+
+        .nav-btn {
+            background: var(--mc-panel);
+            border: 3px solid var(--mc-border-dark);
+            border-top-color: var(--mc-border-light);
+            border-left-color: var(--mc-border-light);
+            color: #000;
+            padding: 8px 2px;
+            font-size: 7px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #000;
+        }
+
+        .nav-btn.active {
+            background: var(--mc-green);
+            border-top-color: #aaffaa;
+            border-left-color: #aaffaa;
+        }
+
+        /* MAIN CONTENT AREA */
+        .main-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.6);
+            border: 3px solid var(--mc-border-dark);
+            padding: 10px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .tab-section {
+            display: none;
+        }
+
+        .tab-section.active {
+            display: block;
+        }
+
+        /* MINING VIEW */
+        .click-stage {
+            position: relative;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .block-target {
+            width: 140px;
+            height: 140px;
+            background-size: cover;
+            image-rendering: pixelated;
+            cursor: pointer;
+            position: relative;
+            filter: drop-shadow(0 10px 0 #000);
+            transition: transform 0.05s;
+        }
+
+        .block-target:active {
+            transform: scale(0.92) translateY(4px);
+            filter: drop-shadow(0 4px 0 #000);
+        }
+
+        /* HP BAR */
+        .progress-container {
+            width: 100%;
+            background: #222;
+            border: 3px solid var(--mc-border-dark);
+            height: 18px;
+            position: relative;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--mc-red);
+            width: 100%;
+            transition: width 0.1s;
+        }
+
+        .progress-text {
+            position: absolute;
+            width: 100%;
+            top: 2px;
+            left: 0;
+            font-size: 8px;
+            text-shadow: 1px 1px #000;
+        }
+
+        /* CRAFTING & SHOP LIST */
+        .craft-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .craft-card {
+            background: var(--mc-panel);
+            border: 3px solid var(--mc-border-dark);
+            border-top-color: var(--mc-border-light);
+            border-left-color: var(--mc-border-light);
+            padding: 8px;
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 8px;
+        }
+
+        .mc-button {
+            background: #70a83b;
+            border: 3px solid #2d4512;
+            border-top-color: #8cd34a;
+            border-left-color: #8cd34a;
+            color: #fff;
+            padding: 8px 10px;
+            font-size: 7px;
+            cursor: pointer;
+            text-shadow: 1px 1px #000;
+            box-shadow: 0 4px 0 #000;
+        }
+
+        .mc-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #000;
+        }
+
+        .mc-button:disabled {
+            background: #717171;
+            border-color: #373737;
+            color: #aaa;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* INVENTORY GRID */
+        .inv-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .inv-slot {
+            aspect-ratio: 1;
+            background: #8b8b8b;
+            border: 3px solid var(--mc-border-dark);
+            border-bottom-color: #fff;
+            border-right-color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .inv-count {
+            position: absolute;
+            bottom: 2px;
+            right: 3px;
+            font-size: 8px;
+            text-shadow: 1px 1px #000;
+        }
+
+        /* PARTICLES & FLOATING TEXT */
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            pointer-events: none;
+            animation: particleFly 0.5s ease-out forwards;
+        }
+
+        @keyframes particleFly {
+            0% { opacity: 1; transform: translate(0, 0) scale(1); }
+            100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); }
+        }
+
+        .float-dmg {
+            position: absolute;
+            font-size: 11px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 0.6s ease-out forwards;
+            text-shadow: 2px 2px #000;
+            z-index: 999;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-40px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP HEADER -->
+    <div class="header-bar">
+        <div class="stats-grid">
+            <div class="stat-box">
+                <img src="https://minecraft.wiki/images/Diamond_JE3_BE3.png" class="icon-sm">
+                <span id="txtDiamond">0</span>
+            </div>
+            <div class="stat-box">
+                <img src="https://minecraft.wiki/images/Gold_Ingot_JE4_BE3.png" class="icon-sm">
+                <span id="txtGold">0</span>
+            </div>
+            <div class="stat-box">
+                <img src="https://minecraft.wiki/images/Netherite_Scrap_JE2_BE2.png" class="icon-sm">
+                <span id="txtNetherite">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABS MENU -->
+    <div class="nav-grid">
+        <button class="nav-btn active" onclick="setTab('mine', this)">⛏️ MINE</button>
+        <button class="nav-btn" onclick="setTab('craft', this)">🛠️ CRAFT</button>
+        <button class="nav-btn" onclick="setTab('boss', this)">💀 BOSS</button>
+        <button class="nav-btn" onclick="setTab('farm', this)">🤖 FARM</button>
+        <button class="nav-btn" onclick="setTab('bag', this)">🎒 BAG</button>
+    </div>
+
+    <!-- MAIN GAME DISPLAY -->
+    <div class="main-container">
+
+        <!-- 1. MINING TAB -->
+        <div id="tab-mine" class="tab-section active">
+            <div id="blockTitle" style="font-size: 9px; color: var(--mc-yellow);">STONE ORE</div>
+            
+            <div class="click-stage" id="mineStage">
+                <div class="block-target" id="mineBlock" onclick="hitMineBlock(event)"></div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-fill" id="mineHpBar"></div>
+                <div class="progress-text"><span id="mineHpCurr">10</span> / <span id="mineHpMax">10</span> HP</div>
+            </div>
+            
+            <div style="font-size: 7px; margin-top: 10px; color: #aaa;">
+                Pickaxe Power: <span id="txtPickPower" style="color:var(--mc-green)">1</span>
+            </div>
+        </div>
+
+        <!-- 2. CRAFTING TAB -->
+        <div id="tab-craft" class="tab-section">
+            <div style="font-size: 9px; color: var(--mc-green); margin-bottom: 10px;">CRAFTING BENCH</div>
+            <div class="craft-list" id="craftList"></div>
+        </div>
+
+        <!-- 3. BOSS TAB -->
+        <div id="tab-boss" class="tab-section">
+            <div id="bossTitle" style="font-size: 9px; color: var(--mc-red);">WITHER BOSS</div>
+            
+            <div class="click-stage" id="bossStage">
+                <div class="block-target" id="bossTarget" onclick="hitBoss(event)" style="background-size: contain; background-repeat: no-repeat; background-position: center;"></div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-fill" id="bossHpBar" style="background: var(--mc-red);"></div>
+                <div class="progress-text"><span id="bossHpCurr">1000</span> / <span id="bossHpMax">1000</span> HP</div>
+            </div>
+
+            <div style="font-size: 7px; margin-top: 10px; color: #aaa;">
+                Sword Damage: <span id="txtSwordDmg" style="color:var(--mc-red)">10</span>
+            </div>
+        </div>
+
+        <!-- 4. AUTO FARM TAB -->
+        <div id="tab-farm" class="tab-section">
+            <div style="font-size: 9px; color: var(--mc-yellow); margin-bottom: 10px;">AUTO GOLEM MINER</div>
+            <p style="font-size: 7px; color: #ccc;">Iron Golemlar har 2 sekundda avtomatik resurs qazib beradi!</p>
+            
+            <div class="craft-card" style="margin-top: 15px;">
+                <div>
+                    <div>IRON GOLEM</div>
+                    <div style="font-size:6px; color:#555;">Speed: +1 Resurs/2s</div>
+                </div>
+                <button class="mc-button" id="btnBuyGolem" onclick="buyGolem()">BUY (100 Iron)</button>
+            </div>
+            <div style="font-size: 8px; margin-top: 15px;">Aktiv Golemlar: <span id="txtGolemCount" style="color:var(--mc-yellow)">0</span></div>
+        </div>
+
+        <!-- 5. INVENTORY BAG -->
+        <div id="tab-bag" class="tab-section">
+            <div style="font-size: 9px; color: var(--mc-yellow); margin-bottom: 10px;">INVENTORY</div>
+            <div class="inv-grid" id="invGrid"></div>
+        </div>
+
+    </div>
+
+<script>
+    // TELEGRAM SDK
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    // GAME ENGINE STATE
+    let state = {
+        stone: 0,
+        iron: 0,
+        gold: 0,
+        diamond: 0,
+        netherite: 0,
+        pickPower: 1,
+        swordDmg: 10,
+        golems: 0,
+        pickLevel: 1,
+        swordLevel: 1
+    };
+
+    // ORES DATABASE
+    const DB_ORES = [
+        { name: "STONE", hp: 10, img: "https://minecraft.wiki/images/Stone_JE5_BE3.png", drop: "stone" },
+        { name: "IRON ORE", hp: 30, img: "https://minecraft.wiki/images/Iron_Ore_JE6_BE5.png", drop: "iron" },
+        { name: "GOLD ORE", hp: 60, img: "https://minecraft.wiki/images/Gold_Ore_JE7_BE5.png", drop: "gold" },
+        { name: "DIAMOND ORE", hp: 120, img: "https://minecraft.wiki/images/Diamond_Ore_JE5_BE5.png", drop: "diamond" },
+        { name: "ANCIENT DEBRIS", hp: 300, img: "https://minecraft.wiki/images/Ancient_Debris_JE2_BE2.png", drop: "netherite" }
+    ];
+
+    let currentOreIdx = 0;
+    let mineHp = DB_ORES[0].hp;
+
+    // BOSSES DATABASE
+    const DB_BOSSES = [
+        { name: "💀 WITHER", hp: 1000, img: "https://minecraft.wiki/images/Wither_JE2_BE2.png", reward: { diamond: 50, netherite: 5 } },
+        { name: "🐉 ENDER DRAGON", hp: 3500, img: "https://minecraft.wiki/images/Ender_Dragon.png", reward: { diamond: 150, netherite: 20 } },
+        { name: "👁️ WARDEN", hp: 10000, img: "https://minecraft.wiki/images/Warden.png", reward: { diamond: 500, netherite: 50 } }
+    ];
+
+    let currentBossIdx = 0;
+    let bossHp = DB_BOSSES[0].hp;
+
+    // TAB SYSTEM
+    function setTab(tabName, btn) {
+        document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    // HIT ORE LOGIC
+    function hitMineBlock(e) {
+        mineHp -= state.pickPower;
+        spawnParticles(e, '#8b8b8b');
+        spawnFloatText(e, `-${state.pickPower}`, '#ffff55');
+
+        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+
+        if (mineHp <= 0) {
+            let drop = DB_ORES[currentOreIdx].drop;
+            state[drop] += Math.floor(Math.random() * 3) + 1;
+
+            currentOreIdx = (currentOreIdx + 1) % DB_ORES.length;
+            mineHp = DB_ORES[currentOreIdx].hp;
+            
+            document.getElementById('blockTitle').innerText = DB_ORES[currentOreIdx].name;
+            document.getElementById('mineBlock').style.backgroundImage = `url('${DB_ORES[currentOreIdx].img}')`;
+            saveData();
+        }
+
+        updateUI();
+    }
+
+    // HIT BOSS LOGIC
+    function hitBoss(e) {
+        bossHp -= state.swordDmg;
+        spawnParticles(e, '#ff5555');
+        spawnFloatText(e, `-${state.swordDmg}`, '#ff5555');
+
+        if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('heavy');
+
+        if (bossHp <= 0) {
+            let rew = DB_BOSSES[currentBossIdx].reward;
+            state.diamond += rew.diamond;
+            state.netherite += rew.netherite;
+
+            alert(`🎉 BOSS MAG'LUB ETILDI!\nMukofot: +${rew.diamond} Olmos, +${rew.netherite} Netherite!`);
+
+            currentBossIdx = (currentBossIdx + 1) % DB_BOSSES.length;
+            bossHp = DB_BOSSES[currentBossIdx].hp;
+
+            document.getElementById('bossTitle').innerText = DB_BOSSES[currentBossIdx].name;
+            document.getElementById('bossTarget').style.backgroundImage = `url('${DB_BOSSES[currentBossIdx].img}')`;
+            saveData();
+        }
+
+        updateUI();
+    }
+
+    // AUTO FARM LOOP
+    setInterval(() => {
+        if (state.golems > 0) {
+            state.iron += state.golems;
+            state.stone += state.golems * 2;
+            updateUI();
+        }
+    }, 2000);
+
+    function buyGolem() {
+        if (state.iron >= 100) {
+            state.iron -= 100;
+            state.golems += 1;
+            updateUI();
+            saveData();
+        }
+    }
+
+    // CRAFTING RECIPES
+    function renderCrafting() {
+        const craftList = document.getElementById('craftList');
+        craftList.innerHTML = `
+            <div class="craft-card">
+                <div>
+                    <div>IRON PICKAXE</div>
+                    <div style="font-size:6px; color:#666;">+3 Pick Power</div>
+                </div>
+                <button class="mc-button" ${state.iron < 30 ? 'disabled' : ''} onclick="craftItem('pick', 3, 30, 'iron')">CRAFT (30 Iron)</button>
+            </div>
+            <div class="craft-card">
+                <div>
+                    <div>DIAMOND PICKAXE</div>
+                    <div style="font-size:6px; color:#666;">+10 Pick Power</div>
+                </div>
+                <button class="mc-button" ${state.diamond < 20 ? 'disabled' : ''} onclick="craftItem('pick', 10, 20, 'diamond')">CRAFT (20 Diamond)</button>
+            </div>
+            <div class="craft-card">
+                <div>
+                    <div>DIAMOND SWORD</div>
+                    <div style="font-size:6px; color:#666;">+35 Sword Dmg</div>
+                </div>
+                <button class="mc-button" ${state.diamond < 50 ? 'disabled' : ''} onclick="craftItem('sword', 35, 50, 'diamond')">CRAFT (50 Diamond)</button>
+            </div>
+            <div class="craft-card">
+                <div>
+                    <div>NETHERITE SWORD</div>
+                    <div style="font-size:6px; color:#666;">+100 Sword Dmg</div>
+                </div>
+                <button class="mc-button" ${state.netherite < 10 ? 'disabled' : ''} onclick="craftItem('sword', 100, 10, 'netherite')">CRAFT (10 Netherite)</button>
+            </div>
+        `;
+    }
+
+    function craftItem(type, boost, cost, res) {
+        if (state[res] >= cost) {
+            state[res] -= cost;
+            if (type === 'pick') state.pickPower += boost;
+            if (type === 'sword') state.swordDmg += boost;
+            updateUI();
+            saveData();
+        }
+    }
+
+    // PARTICLES EFFECT
+    function spawnParticles(e, color) {
+        for (let i = 0; i < 6; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.background = color;
+            p.style.left = `${e.clientX}px`;
+            p.style.top = `${e.clientY}px`;
+            p.style.setProperty('--dx', `${(Math.random() - 0.5) * 60}px`);
+            p.style.setProperty('--dy', `${(Math.random() - 0.5) * 60}px`);
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 500);
+        }
+    }
+
+    function spawnFloatText(e, text, color) {
+        const el = document.createElement('div');
+        el.className = 'float-dmg';
+        el.innerText = text;
+        el.style.color = color;
+        el.style.left = `${e.clientX - 10}px`;
+        el.style.top = `${e.clientY - 20}px`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 600);
+    }
+
+    // INVENTORY RENDER
+    function renderInventory() {
+        const grid = document.getElementById('invGrid');
+        grid.innerHTML = `
+            <div class="inv-slot"><img src="https://minecraft.wiki/images/Cobblestone_JE5_BE3.png" class="icon-sm"><span class="inv-count">${state.stone}</span></div>
+            <div class="inv-slot"><img src="https://minecraft.wiki/images/Raw_Iron_JE3_BE2.png" class="icon-sm"><span class="inv-count">${state.iron}</span></div>
+            <div class="inv-slot"><img src="https://minecraft.wiki/images/Gold_Ingot_JE4_BE3.png" class="icon-sm"><span class="inv-count">${state.gold}</span></div>
+            <div class="inv-slot"><img src="https://minecraft.wiki/images/Diamond_JE3_BE3.png" class="icon-sm"><span class="inv-count">${state.diamond}</span></div>
+            <div class="inv-slot"><img src="https://minecraft.wiki/images/Netherite_Scrap_JE2_BE2.png" class="icon-sm"><span class="inv-count">${state.netherite}</span></div>
+        `;
+    }
+
+    // UPDATE UI
+    function updateUI() {
+        document.getElementById('txtDiamond').innerText = state.diamond;
+        document.getElementById('txtGold').innerText = state.gold;
+        document.getElementById('txtNetherite').innerText = state.netherite;
+        document.getElementById('txtPickPower').innerText = state.pickPower;
+        document.getElementById('txtSwordDmg').innerText = state.swordDmg;
+        document.getElementById('txtGolemCount').innerText = state.golems;
+
+        // Ore HP
+        document.getElementById('mineHpCurr').innerText = Math.max(0, mineHp);
+        document.getElementById('mineHpMax').innerText = DB_ORES[currentOreIdx].hp;
+        document.getElementById('mineHpBar').style.width = `${(Math.max(0, mineHp) / DB_ORES[currentOreIdx].hp) * 100}%`;
+
+        // Boss HP
+        document.getElementById('bossHpCurr').innerText = Math.max(0, bossHp);
+        document.getElementById('bossHpMax').innerText = DB_BOSSES[currentBossIdx].hp;
+        document.getElementById('bossHpBar').style.width = `${(Math.max(0, bossHp) / DB_BOSSES[currentBossIdx].hp) * 100}%`;
+
+        renderCrafting();
+        renderInventory();
+    }
+
+    // TELEGRAM CLOUD STORAGE SAVE/LOAD
+    function saveData() {
+        if (tg.CloudStorage) {
+            tg.CloudStorage.setItem('mc_save_data', JSON.stringify(state));
+        }
+    }
+
+    function loadData() {
+        if (tg.CloudStorage) {
+            tg.CloudStorage.getItem('mc_save_data', (err, value) => {
+                if (!err && value) {
+                    state = { ...state, ...JSON.parse(value) };
+                    updateUI();
+                }
+            });
+        }
+    }
+
+    // INITIALIZATION
+    document.getElementById('mineBlock').style.backgroundImage = `url('${DB_ORES[0].img}')`;
+    document.getElementById('bossTarget').style.backgroundImage = `url('${DB_BOSSES[0].img}')`;
+    
+    loadData();
+    updateUI();
+</script>
+</body>
+</html>
